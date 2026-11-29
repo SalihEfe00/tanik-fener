@@ -9,6 +9,7 @@
 </head>
 <body>
   <header class="hud-header">
+    <button type="button" id="speed-btn" class="speed-btn" aria-label="İzleme hızı 1x" hidden>1x</button>
     <button
       type="button"
       id="mute-btn"
@@ -60,6 +61,12 @@
         <div class="title-actions">
           <button type="button" id="start-btn" class="btn btn-primary" disabled>Başla</button>
           <button type="button" id="retry-story-btn" class="btn btn-primary" hidden>Tekrar dene</button>
+        </div>
+        <div id="speed-picker" class="speed-picker" role="radiogroup" aria-label="İzleme hızı">
+          <span class="speed-picker-label">Hız</span>
+          <button type="button" role="radio" data-speed="1" aria-checked="true" class="speed-opt is-selected">1x</button>
+          <button type="button" role="radio" data-speed="1.5" aria-checked="false" class="speed-opt">1.5x</button>
+          <button type="button" role="radio" data-speed="2" aria-checked="false" class="speed-opt">2x</button>
         </div>
       </div>
     </section>

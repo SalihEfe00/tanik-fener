@@ -8,6 +8,8 @@
   const MUSIC_MAX_VOLUME = 0.7;
   const VISUAL_FADE_MS = 340;
   const STORAGE_KEY = 'tanik_bulunan_finaller_v1';
+  const SPEED_KEY = 'tanik_hiz_v1';
+  const SPEED_OPTIONS = [1, 1.5, 2];
   const SILENT_WAV_URI =
     'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 
@@ -43,7 +45,9 @@
     unlockScreen: document.getElementById('unlock-screen'),
     unlockBtn: document.getElementById('unlock-btn'),
     muteBtn: document.getElementById('mute-btn'),
-    srAnnouncer: document.getElementById('sr-announcer')
+    srAnnouncer: document.getElementById('sr-announcer'),
+    speedBtn: document.getElementById('speed-btn'),
+    speedPicker: document.getElementById('speed-picker')
   };
 
   const state = {
@@ -59,6 +63,7 @@
     cleanupTimerId: null,
     activeChoice: null,
     isMuted: false,
+    speed: 1,
     filmStarted: false,
     mediaUnlocked: false,
     pendingUnlockResolve: null,
@@ -122,6 +127,49 @@
       // Periodically irrelevant if cancelled; token check handles invalidation.
       void id;
     });
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Izleme hizi (yalniz video ve konusma sesi; arka plan muzigi hizlanmaz)     */
+  /* -------------------------------------------------------------------------- */
+
+  function loadSavedSpeed() {
+    try {
+      const v = Number(window.localStorage.getItem(SPEED_KEY));
+      if (SPEED_OPTIONS.includes(v)) return v;
+    } catch {
+      // localStorage erisilemez; sessizce 1x
+    }
+    return 1;
+  }
+
+  function saveSpeed(v) {
+    try {
+      window.localStorage.setItem(SPEED_KEY, String(v));
+    } catch {
+      // Kayit basarisiz olabilir; onemli degil
+    }
+  }
+
+  function applyRate(el) {
+    if (!el) return;
+    try {
+      el.preservesPitch = true;
+      el.webkitPreservesPitch = true;
+      el.mozPreservesPitch = true;
+    } catch {
+      // Eski tarayici
+    }
+    try {
+      if (el.playbackRate !== state.speed) el.playbackRate = state.speed;
+    } catch {
+      // Gecersiz hiz reddedilirse yok say
+    }
+  }
+
+  // Medya zamanindan gercek sureyi (ms) hesaplar
+  function realMs(mediaMs) {
+    return mediaMs / state.speed;
   }
 
   function normalizeAudioList(sesField) {
@@ -905,6 +953,7 @@
           audio.load();
         }
       });
+      applyRate(audio);
       audio.src = rawPath;
       audio.load();
       preloadedAudios.set(key, audio);
@@ -980,6 +1029,7 @@
         if (standbyVideo.dataset.rawKey !== primary.key) {
           standbyVideo.dataset.rawKey = primary.key;
           standbyVideo.src = primary.path;
+          applyRate(standbyVideo);
           standbyVideo.preload = 'auto';
           standbyVideo.load();
         }
@@ -996,6 +1046,7 @@
         hiddenVid.playsInline = true;
         hiddenVid.preload = 'auto';
         hiddenVid.setAttribute('aria-hidden', 'true');
+        applyRate(hiddenVid);
         hiddenVid.style.cssText =
           'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
         hiddenVid.src = cand.path;
@@ -1008,6 +1059,10 @@
     return {
       preloadForNode,
       preloadImage,
+      applySpeedToCached() {
+        for (const v of offscreenVideos.values()) applyRate(v);
+        for (const a of preloadedAudios.values()) applyRate(a);
+      },
       getCachedImage: (rawPath) => preloadedImages.get(normalizeUrl(rawPath)) || null
     };
   })();
@@ -1056,7 +1111,7 @@
       state.cleanupTimerId = null;
       if (token !== state.playbackToken) return;
       cleanupOtherVisualLayers(state.currentVisualEl);
-    }, VISUAL_FADE_MS + 30);
+    }, realMs(VISUAL_FADE_MS) + 30);
   }
 
   function clearStageToBlack() {
@@ -1096,6 +1151,7 @@
   }
 
   async function safePlayMedia(mediaEl) {
+    applyRate(mediaEl);
     try {
       await mediaEl.play();
     } catch (err) {
@@ -1161,6 +1217,7 @@
         videoEl.preload = 'auto';
         videoEl.load();
       }
+      applyRate(videoEl);
     });
   }
 
@@ -1449,7 +1506,7 @@
     audio.dataset.hasRealSrc = '1';
     audio.muted = state.isMuted;
     audio.volume = 1;
-    audio.playbackRate = 1;
+    applyRate(audio);
 
     const firstMeta = await loadAudioIntoElement(audio, paths[0], token, queueTokenSnapshot);
     if (token !== state.playbackToken || queueTokenSnapshot !== state.audioQueueToken) {
@@ -1487,8 +1544,8 @@
     audio.dataset.hasRealSrc = '1';
     audio.volume = 1;
     audio.muted = state.isMuted;
-    // Voiceover Integrity: never alter playbackRate or slice audio.
-    audio.playbackRate = 1;
+    // Ses kesilmez; yalniz kullanicinin sectigi izleme hizi uygulanir (pitch korunur).
+    applyRate(audio);
 
     await safePlayMedia(audio);
     if (token !== state.playbackToken || queueToken !== state.audioQueueToken) {
@@ -1546,7 +1603,7 @@
             ) {
               onAudioEnded();
             }
-          }, (curDur + 4) * 1000);
+          }, realMs((curDur + 4) * 1000));
         }
       };
 
@@ -1604,7 +1661,7 @@
               finishOk();
               return;
             }
-            audio.playbackRate = 1;
+            applyRate(audio);
             audio.volume = 1;
             audio.muted = state.isMuted;
             await safePlayMedia(audio);
@@ -1661,7 +1718,7 @@
     nextImg.classList.remove('is-animating');
     nextImg.src = rawPath;
     nextImg.dataset.motion = validMotion;
-    nextImg.style.setProperty('--kb-duration', `${Math.max(0.5, durationSec)}s`);
+    nextImg.style.setProperty('--kb-duration', `${Math.max(0.5, durationSec) / state.speed}s`);
     // Trigger clean CSS keyframe restart
     void nextImg.offsetWidth;
     nextImg.classList.add('is-animating');
@@ -1776,7 +1833,7 @@
         if (token !== state.playbackToken) return;
         showKareFrame(frames[i].resim, frames[i].hareket, durations[i], token);
       }
-      const stillActive = await waitWithToken(durations[i] * 1000, token);
+      const stillActive = await waitWithToken(realMs(durations[i] * 1000), token);
       if (!stillActive) return;
     }
   }
@@ -2104,7 +2161,7 @@
         if (token === state.playbackToken) {
           preloader.preloadForNode(node);
         }
-      }, VISUAL_FADE_MS + 60);
+      }, realMs(VISUAL_FADE_MS) + 60);
     };
 
     try {
@@ -2213,6 +2270,7 @@
     if (!state.story || !state.story.baslangic) return;
     state.filmStarted = true;
     dom.muteBtn.hidden = false;
+    if (dom.speedBtn) dom.speedBtn.hidden = false;
 
     resetPlaythroughState();
     hideAllOverlays();
@@ -2220,6 +2278,39 @@
     unlockMediaElementsOnClick();
 
     goToNode(state.story.baslangic);
+  }
+
+  function formatSpeed(v) {
+    return String(v) + 'x';
+  }
+
+  function setSpeed(v, persist = true) {
+    if (!SPEED_OPTIONS.includes(v)) v = 1;
+    state.speed = v;
+    document.documentElement.style.setProperty('--hiz', String(v));
+    // Video, konusma/ic ses ve onyuklenenler aninda yeni hizi alir; muzik (musicA/B) dokunulmaz
+    applyRate(dom.videoA);
+    applyRate(dom.videoB);
+    applyRate(dom.sceneAudio);
+    preloader.applySpeedToCached();
+
+    if (dom.speedBtn) {
+      dom.speedBtn.textContent = formatSpeed(v);
+      dom.speedBtn.setAttribute('aria-label', 'İzleme hızı ' + formatSpeed(v) + ', değiştirmek için bas');
+    }
+    if (dom.speedPicker) {
+      for (const b of dom.speedPicker.querySelectorAll('button[data-speed]')) {
+        const on = Number(b.dataset.speed) === v;
+        b.setAttribute('aria-checked', String(on));
+        b.classList.toggle('is-selected', on);
+      }
+    }
+    if (persist) saveSpeed(v);
+  }
+
+  function cycleSpeed() {
+    const i = SPEED_OPTIONS.indexOf(state.speed);
+    setSpeed(SPEED_OPTIONS[(i + 1) % SPEED_OPTIONS.length]);
   }
 
   function toggleMute() {
@@ -2266,6 +2357,19 @@
   dom.restartBtn.addEventListener('click', startFilm);
   dom.errorRestartBtn.addEventListener('click', startFilm);
   dom.muteBtn.addEventListener('click', toggleMute);
+  if (dom.speedBtn) dom.speedBtn.addEventListener('click', cycleSpeed);
+  if (dom.speedPicker) {
+    dom.speedPicker.addEventListener('click', (event) => {
+      const b = event.target.closest ? event.target.closest('button[data-speed]') : null;
+      if (b) setSpeed(Number(b.dataset.speed));
+    });
+  }
+  // Tarayici src degisince hizi sifirlayabilir; yukleme olaylarinda yeniden uygula
+  for (const el of [dom.videoA, dom.videoB, dom.sceneAudio]) {
+    for (const evt of ['loadstart', 'loadedmetadata', 'canplay', 'play']) {
+      el.addEventListener(evt, () => applyRate(el));
+    }
+  }
 
   dom.unlockBtn.addEventListener('click', () => {
     hideOverlay(dom.unlockScreen);
@@ -2354,5 +2458,6 @@
   }
 
   state.discoveredFinals = loadDiscoveredFinals();
+  setSpeed(loadSavedSpeed(), false);
   loadStory();
 })();

@@ -57,6 +57,9 @@ body {
   right: max(0.75rem, env(safe-area-inset-right, 0px));
   z-index: 30;
   pointer-events: none;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .mute-btn {
@@ -80,6 +83,7 @@ body {
     transform 150ms ease;
 }
 
+.speed-btn[hidden],
 .mute-btn[hidden],
 .mute-btn svg[hidden] {
   display: none;
@@ -99,6 +103,61 @@ body {
   .mute-btn {
     opacity: 0.78;
   }
+}
+
+.speed-btn {
+  pointer-events: auto;
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgb(111 119 128 / 0.45);
+  border-radius: 2px;
+  background-color: rgb(7 8 9 / 0.65);
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.85rem;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 180ms ease, border-color 180ms ease;
+}
+
+.speed-btn:hover {
+  opacity: 1;
+  border-color: var(--lantern-dim);
+}
+
+@media (hover: none) {
+  .speed-btn {
+    opacity: 0.78;
+  }
+}
+
+/* Açılış ekranı hız seçimi */
+.speed-picker {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 1rem;
+  color: var(--paper-muted);
+  font-size: 0.85rem;
+}
+
+.speed-opt {
+  min-block-size: 36px;
+  min-inline-size: 3rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid rgb(111 119 128 / 0.45);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--paper-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.speed-opt.is-selected {
+  border-color: var(--lantern-dim);
+  color: var(--lantern);
 }
 
 /* Fullscreen Stage */
@@ -132,7 +191,7 @@ body {
   z-index: 1;
   pointer-events: none;
   user-select: none;
-  transition: opacity 320ms ease;
+  transition: opacity calc(320ms / var(--hiz, 1)) ease;
 }
 
 .stage-video {
