@@ -5,7 +5,7 @@
   const ERROR_HOLD_MS = 3000;
   const MEDIA_TIMEOUT_MS = 12000;
   const MUSIC_FADE_MS = 1500;
-  const MUSIC_MAX_VOLUME = 0.25;
+  const MUSIC_MAX_VOLUME = 0.7;
   const VISUAL_FADE_MS = 340;
   const STORAGE_KEY = 'tanik_bulunan_finaller_v1';
   const SILENT_WAV_URI =
