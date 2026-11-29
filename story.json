@@ -1,0 +1,981 @@
+{
+  "baslik": "Tanık: Fener",
+  "uyari": "Kulaklıkla izleyin. Seçimlerin geri alınamaz.",
+  "toplam_final": 8,
+  "sinir": [0, 8],
+  "puanlar": {
+    "vicdan": 4,
+    "korku": 2,
+    "guven": 4
+  },
+  "baslangic": "S1",
+  "muzik": [
+    {
+      "dosya": "./muzik/muzik-gece.mp3",
+      "dugumler": [
+        "S1",
+        "S2",
+        "S3",
+        "C1",
+        "S4A",
+        "S4B",
+        "S5",
+        "S6",
+        "S7",
+        "C2",
+        "S8A",
+        "S8B",
+        "S9",
+        "S10",
+        "C3",
+        "S11A",
+        "S11B",
+        "S11C",
+        "S12",
+        "S13",
+        "S14",
+        "S15",
+        "C4",
+        "S16A",
+        "S16B",
+        "S16C"
+      ]
+    },
+    {
+      "dosya": "./muzik/muzik-gerilim.mp3",
+      "dugumler": [
+        "S17",
+        "S18",
+        "C5",
+        "S19A",
+        "S19B"
+      ]
+    },
+    {
+      "dosya": "./muzik/muzik-safak.mp3",
+      "dugumler": [
+        "S20",
+        "S21",
+        "S21-S",
+        "S21-Y",
+        "C6",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8"
+      ]
+    }
+  ],
+  "dugumler": [
+    {
+      "id": "S1",
+      "tur": "video",
+      "dosya": "./video/v-S1.mp4",
+      "yedek_kare": "./kare/k-S1.jpg",
+      "sure": 8,
+      "ses": "./ses/s01.mp3",
+      "sonraki": "S2"
+    },
+    {
+      "id": "S2",
+      "tur": "video",
+      "dosya": "./video/v-S2.mp4",
+      "yedek_kare": "./kare/k-S2.jpg",
+      "sure": 6,
+      "sonraki": "S3"
+    },
+    {
+      "id": "S3",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S3-1.jpg",
+          "sure": 6,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S3-2.jpg",
+          "sure": 4,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-S3-3.jpg",
+          "sure": 4,
+          "hareket": "sabit"
+        },
+        {
+          "resim": "./kare/k-S3-4.jpg",
+          "sure": 6,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S3-5.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        },
+        {
+          "resim": "./kare/k-S3-6.jpg",
+          "sure": 5,
+          "hareket": "saga"
+        }
+      ],
+      "ses": "./ses/s03.mp3",
+      "sonraki": "C1"
+    },
+    {
+      "id": "C1",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Yusuf uyuyordu",
+            "etki": {
+              "vicdan": -1,
+              "korku": 1,
+              "guven": -2
+            },
+            "git": "S4A"
+          },
+          {
+            "metin": "Arıza vardı",
+            "etki": {
+              "vicdan": -1,
+              "korku": 1,
+              "guven": 0
+            },
+            "git": "S4B"
+          }
+        ],
+        "zaman_asimi": {
+          "etki": {
+            "vicdan": -1,
+            "korku": 2,
+            "guven": -1
+          },
+          "git": "S4A",
+          "deger": 2
+        }
+      }
+    },
+    {
+      "id": "S4A",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S4A-1.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S4A-2.jpg",
+          "sure": 3,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": [
+        "./ses/s04a-a.mp3",
+        "./ses/s04a-b.mp3"
+      ],
+      "sonraki": "S5"
+    },
+    {
+      "id": "S4B",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S4B-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S4B-2.jpg",
+          "sure": 4.5,
+          "hareket": "sola"
+        }
+      ],
+      "ses": "./ses/s04b.mp3",
+      "sonraki": "S5"
+    },
+    {
+      "id": "S5",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S5-1.jpg",
+          "sure": 6,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S5-2.jpg",
+          "sure": 5,
+          "hareket": "saga"
+        },
+        {
+          "resim": "./kare/k-S5-3.jpg",
+          "sure": 9,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-S5-4.jpg",
+          "sure": 8,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": "./ses/s05.mp3",
+      "sonraki": "S6"
+    },
+    {
+      "id": "S6",
+      "tur": "video",
+      "dosya": "./video/v-S6.mp4",
+      "yedek_kare": "./kare/k-S6.jpg",
+      "sure": 8,
+      "ses": "./ses/s06.mp3",
+      "sonraki": "S7"
+    },
+    {
+      "id": "S7",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S7-1.jpg",
+          "sure": 10,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S7-2.jpg",
+          "sure": 14,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-S7-3.jpg",
+          "sure": 8,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": "./ses/s07.mp3",
+      "sonraki": "C2"
+    },
+    {
+      "id": "C2",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Zarfı al",
+            "etki": {
+              "vicdan": -2,
+              "korku": -1,
+              "guven": -1
+            },
+            "git": "S8A"
+          },
+          {
+            "metin": "Geri ver",
+            "etki": {
+              "vicdan": 1,
+              "korku": 0,
+              "guven": 0
+            },
+            "git": "S8B"
+          }
+        ],
+        "zaman_asimi": {
+          "etki": {
+            "vicdan": -1,
+            "korku": 2,
+            "guven": -1
+          },
+          "git": "S8A",
+          "deger": 2
+        }
+      }
+    },
+    {
+      "id": "S8A",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S8A-1.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": "./ses/s08a.mp3",
+      "sonraki": "S9"
+    },
+    {
+      "id": "S8B",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S8B-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S8B-2.jpg",
+          "sure": 4.5,
+          "hareket": "sabit"
+        }
+      ],
+      "ses": "./ses/s08b.mp3",
+      "sonraki": "S9"
+    },
+    {
+      "id": "S9",
+      "tur": "video",
+      "dosya": "./video/v-S9.mp4",
+      "yedek_kare": "./kare/k-S9.jpg",
+      "sure": 8,
+      "ses": "./ses/s09.mp3",
+      "sonraki": "S10"
+    },
+    {
+      "id": "S10",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S10-1.jpg",
+          "sure": 4,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-S10-2.jpg",
+          "sure": 4,
+          "hareket": "sabit"
+        },
+        {
+          "resim": "./kare/k-S10-3.jpg",
+          "sure": 5,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": "./ses/s10.mp3",
+      "sonraki": "C3"
+    },
+    {
+      "id": "C3",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Hepsini anlat",
+            "etki": {
+              "vicdan": 2,
+              "korku": 0,
+              "guven": 1
+            },
+            "git": "S11A"
+          },
+          {
+            "metin": "Teselli et",
+            "etki": {
+              "vicdan": -1,
+              "korku": 0,
+              "guven": 0
+            },
+            "git": "S11B"
+          }
+        ],
+        "zaman_asimi": {
+          "etki": {
+            "vicdan": -1,
+            "korku": 1,
+            "guven": -1
+          },
+          "git": "S11C",
+          "deger": 2
+        }
+      }
+    },
+    {
+      "id": "S11A",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S11A-1.jpg",
+          "sure": 10,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": "./ses/s11a.mp3",
+      "sonraki": "S12"
+    },
+    {
+      "id": "S11B",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S11B-1.jpg",
+          "sure": 5,
+          "hareket": "sabit"
+        }
+      ],
+      "ses": "./ses/s11b.mp3",
+      "sonraki": "S12"
+    },
+    {
+      "id": "S11C",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S11C-1.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": "./ses/s11c.mp3",
+      "sonraki": "S12"
+    },
+    {
+      "id": "S12",
+      "tur": "video",
+      "dosya": "./video/v-S12.mp4",
+      "yedek_kare": "./kare/k-S12.jpg",
+      "sure": 6,
+      "sonraki": "S13"
+    },
+    {
+      "id": "S13",
+      "tur": "video",
+      "dosya": "./video/v-S13.mp4",
+      "yedek_kare": "./kare/k-S13.jpg",
+      "sure": 8,
+      "ses": "./ses/s13.mp3",
+      "sonraki": "S14"
+    },
+    {
+      "id": "S14",
+      "tur": "video",
+      "dosya": "./video/v-S14.mp4",
+      "yedek_kare": "./kare/k-S14.jpg",
+      "sure": 8,
+      "ses": "./ses/s14.mp3",
+      "sonraki": "S15"
+    },
+    {
+      "id": "S15",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S15-1.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S15-2.jpg",
+          "sure": 3,
+          "hareket": "sabit"
+        }
+      ],
+      "ses": "./ses/s15.mp3",
+      "sonraki": "C4"
+    },
+    {
+      "id": "C4",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Haklısın oğlum",
+            "etki": {
+              "vicdan": 1,
+              "korku": 0,
+              "guven": 1
+            },
+            "git": "S16A"
+          },
+          {
+            "metin": "Seni korudum",
+            "etki": {
+              "vicdan": -1,
+              "korku": 0,
+              "guven": -2
+            },
+            "git": "S16B"
+          }
+        ],
+        "zaman_asimi": {
+          "etki": {
+            "vicdan": -1,
+            "korku": 1,
+            "guven": -1
+          },
+          "git": "S16C",
+          "deger": 2
+        }
+      }
+    },
+    {
+      "id": "S16A",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S16A-1.jpg",
+          "sure": 5,
+          "hareket": "sabit"
+        }
+      ],
+      "ses": "./ses/s16a.mp3",
+      "sonraki": "S17"
+    },
+    {
+      "id": "S16B",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S16B-1.jpg",
+          "sure": 4.5,
+          "hareket": "uzaklas"
+        }
+      ],
+      "ses": "./ses/s16b.mp3",
+      "sonraki": "S17"
+    },
+    {
+      "id": "S16C",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S16C-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": "./ses/s16c.mp3",
+      "sonraki": "S17"
+    },
+    {
+      "id": "S17",
+      "tur": "video",
+      "dosya": "./video/v-S17.mp4",
+      "yedek_kare": "./kare/k-S17.jpg",
+      "sure": 8,
+      "ses": "./ses/s17.mp3",
+      "sonraki": "S18"
+    },
+    {
+      "id": "S18",
+      "tur": "video",
+      "dosya": "./video/v-S18.mp4",
+      "yedek_kare": "./kare/k-S18.jpg",
+      "sure": 6,
+      "ses": "./ses/s18.mp3",
+      "sonraki": "C5"
+    },
+    {
+      "id": "C5",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Işığı söndür",
+            "etki": {
+              "vicdan": -2,
+              "korku": -1,
+              "guven": 0
+            },
+            "git": "S19A"
+          },
+          {
+            "metin": "Işık yansın",
+            "etki": {
+              "vicdan": 1,
+              "korku": 1,
+              "guven": 0
+            },
+            "git": "S19B"
+          }
+        ],
+        "zaman_asimi": {
+          "etki": {
+            "vicdan": -1,
+            "korku": 2,
+            "guven": 0
+          },
+          "git": "S19B",
+          "deger": 2
+        }
+      }
+    },
+    {
+      "id": "S19A",
+      "tur": "video",
+      "dosya": "./video/v-S19A.mp4",
+      "yedek_kare": "./kare/k-S19A.jpg",
+      "sure": 8,
+      "ses": "./ses/s19a.mp3",
+      "sonraki": "S20"
+    },
+    {
+      "id": "S19B",
+      "tur": "video",
+      "dosya": "./video/v-S19B.mp4",
+      "yedek_kare": "./kare/k-S19B.jpg",
+      "sure": 8,
+      "ses": "./ses/s19b.mp3",
+      "sonraki": "S20"
+    },
+    {
+      "id": "S20",
+      "tur": "video",
+      "dosya": "./video/v-S20.mp4",
+      "yedek_kare": "./kare/k-S20.jpg",
+      "sure": 6,
+      "sonraki": "S21"
+    },
+    {
+      "id": "S21",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S21-1.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        },
+        {
+          "resim": "./kare/k-S21-2.jpg",
+          "sure": 5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S21-3.jpg",
+          "sure": 4,
+          "hareket": "sabit"
+        },
+        {
+          "resim": "./kare/k-S21-4.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-S21-5.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": [
+        "./ses/s21-ortak-a.mp3",
+        "./ses/s21-ortak-b.mp3"
+      ],
+      "yonlendir": [
+        {
+          "kosul": "C5==0",
+          "git": "S21-S"
+        },
+        {
+          "kosul": "varsayilan",
+          "git": "S21-Y"
+        }
+      ]
+    },
+    {
+      "id": "S21-S",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S21-S.jpg",
+          "sure": 10,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": "./ses/s21-s.mp3",
+      "sonraki": "C6"
+    },
+    {
+      "id": "S21-Y",
+      "tur": "kare",
+      "kareler": [
+        {
+          "resim": "./kare/k-S21-Y.jpg",
+          "sure": 10,
+          "hareket": "yakinlas"
+        }
+      ],
+      "ses": "./ses/s21-y.mp3",
+      "sonraki": "C6"
+    },
+    {
+      "id": "C6",
+      "tur": "karar",
+      "secim": {
+        "sure": 8,
+        "secenekler": [
+          {
+            "metin": "Ben yaptım",
+            "etki": {}
+          },
+          {
+            "metin": "Aynı ifade",
+            "etki": {}
+          }
+        ],
+        "zaman_asimi": 1
+      },
+      "yonlendir": [
+        {
+          "kosul": "C6==0 && korku>=8",
+          "git": "F8"
+        },
+        {
+          "kosul": "C6==0 && C5==0",
+          "git": "F2"
+        },
+        {
+          "kosul": "C6==0 && guven>=4",
+          "git": "F4"
+        },
+        {
+          "kosul": "C6==0",
+          "git": "F3"
+        },
+        {
+          "kosul": "vicdan<=1",
+          "git": "F7"
+        },
+        {
+          "kosul": "guven<=3",
+          "git": "F6"
+        },
+        {
+          "kosul": "C5==0",
+          "git": "F1"
+        },
+        {
+          "kosul": "varsayilan",
+          "git": "F5"
+        }
+      ]
+    },
+    {
+      "id": "F1",
+      "tur": "final",
+      "dosya": "./video/v-F1.mp4",
+      "yedek_kare": "./kare/k-F1.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f1-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F1-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F1-2.jpg",
+          "sure": 3.5,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-F1-3.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        }
+      ],
+      "baslik": "Yarım İtiraf",
+      "ozet": "Rıza'yı verdin, kendi suçunu bir çocuğa yazdırdın."
+    },
+    {
+      "id": "F2",
+      "tur": "final",
+      "dosya": "./video/v-F2.mp4",
+      "yedek_kare": "./kare/k-F2.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f2-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F2-1.jpg",
+          "sure": 3,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-F2-2.jpg",
+          "sure": 3,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F2-3.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        }
+      ],
+      "kare_ses": "./ses/f2-kare.mp3",
+      "baslik": "Tuzluk Koyu",
+      "ozet": "Suçunu bir suçla kanıtladın. Bir tüccar düştü, bir baba yattı."
+    },
+    {
+      "id": "F3",
+      "tur": "final",
+      "dosya": "./video/v-F3.mp4",
+      "yedek_kare": "./kare/k-F3.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f3-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F3-1.jpg",
+          "sure": 3,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F3-2.jpg",
+          "sure": 3.5,
+          "hareket": "saga"
+        },
+        {
+          "resim": "./kare/k-F3-3.jpg",
+          "sure": 4.5,
+          "hareket": "uzaklas"
+        }
+      ],
+      "baslik": "Yalnız Mahkûm",
+      "ozet": "Doğruyu söyledin ve yanında kimse kalmadı. Vicdanın rahatladı, kimseyi geri getirmedi."
+    },
+    {
+      "id": "F4",
+      "tur": "final",
+      "dosya": "./video/v-F4.mp4",
+      "yedek_kare": "./kare/k-F4.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f4-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F4-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F4-2.jpg",
+          "sure": 3.5,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-F4-3.jpg",
+          "sure": 4.5,
+          "hareket": "uzaklas"
+        }
+      ],
+      "baslik": "Yanındaki Sandalye",
+      "ozet": "Hepsini anlattın ve bir ev seni geri aldı. Bu bile yetmedi, ama yalnız değilsin."
+    },
+    {
+      "id": "F5",
+      "tur": "final",
+      "dosya": "./video/v-F5.mp4",
+      "yedek_kare": "./kare/k-F5.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f5-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F5-1.jpg",
+          "sure": 3.5,
+          "hareket": "uzaklas"
+        },
+        {
+          "resim": "./kare/k-F5-2.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F5-3.jpg",
+          "sure": 4,
+          "hareket": "saga"
+        }
+      ],
+      "baslik": "Her Gece Yanan",
+      "ozet": "Bir sırrı sakladın, bir oğlanı yaktın, bir ışığı bir daha hiç söndürmedin."
+    },
+    {
+      "id": "F6",
+      "tur": "final",
+      "dosya": "./video/v-F6.mp4",
+      "yedek_kare": "./kare/k-F6.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f6-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F6-1.jpg",
+          "sure": 3.5,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F6-2.jpg",
+          "sure": 3,
+          "hareket": "sola"
+        },
+        {
+          "resim": "./kare/k-F6-3.jpg",
+          "sure": 4,
+          "hareket": "uzaklas"
+        }
+      ],
+      "kare_ses": "./ses/f6-kare.mp3",
+      "baslik": "Oğlanın Tanıklığı",
+      "ozet": "Yalanında ısrar ettin, tanık tersine döndü. En çok sevdiğin seni mahkûm etti."
+    },
+    {
+      "id": "F7",
+      "tur": "final",
+      "dosya": "./video/v-F7.mp4",
+      "yedek_kare": "./kare/k-F7.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f7-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F7-1.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F7-2.jpg",
+          "sure": 3,
+          "hareket": "sabit"
+        },
+        {
+          "resim": "./kare/k-F7-3.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        }
+      ],
+      "kare_ses": "./ses/f7-kare.mp3",
+      "baslik": "Unutulan El",
+      "ozet": "Yalanı o kadar çok tekrarladın ki sınırını kaybettin."
+    },
+    {
+      "id": "F8",
+      "tur": "final",
+      "dosya": "./video/v-F8.mp4",
+      "yedek_kare": "./kare/k-F8.jpg",
+      "sure": 8,
+      "video_ses": "./ses/f8-video.mp3",
+      "kareler": [
+        {
+          "resim": "./kare/k-F8-1.jpg",
+          "sure": 4,
+          "hareket": "yakinlas"
+        },
+        {
+          "resim": "./kare/k-F8-2.jpg",
+          "sure": 4,
+          "hareket": "sabit"
+        },
+        {
+          "resim": "./kare/k-F8-3.jpg",
+          "sure": 5,
+          "hareket": "uzaklas"
+        }
+      ],
+      "kare_ses": "./ses/f8-kare.mp3",
+      "baslik": "Titreyen Ses",
+      "ozet": "Doğruyu söyledin, ama korkun Rıza'yı kurtardı."
+    }
+  ]
+}

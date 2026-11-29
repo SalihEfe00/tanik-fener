@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>TANIK</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="hud-header">
+    <button
+      type="button"
+      id="mute-btn"
+      class="mute-btn"
+      aria-label="Sesi kapat"
+      aria-pressed="false"
+      hidden
+    >
+      <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" hidden>
+        <path fill="currentColor" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="stage" class="stage" aria-label="İnteraktif film sahnesi">
+    <div id="visual-stage" class="visual-stage" aria-hidden="true">
+      <video id="video-a" class="stage-media stage-video" playsinline preload="auto"></video>
+      <video id="video-b" class="stage-media stage-video" playsinline preload="auto"></video>
+      <img id="kare-a" class="stage-media stage-kare" alt="" decoding="async">
+      <img id="kare-b" class="stage-media stage-kare" alt="" decoding="async">
+      <div class="stage-vignette"></div>
+      <div id="stage-dimmer" class="stage-dimmer"></div>
+    </div>
+
+    <audio id="scene-audio" preload="auto"></audio>
+    <audio id="music-a" preload="auto" loop></audio>
+    <audio id="music-b" preload="auto" loop></audio>
+
+    <section
+      id="start-screen"
+      class="overlay overlay-start is-visible"
+      aria-labelledby="story-title"
+    >
+      <div class="overlay-inner start-inner">
+        <svg class="beacon-mark" viewBox="0 0 64 24" width="64" height="24" aria-hidden="true">
+          <line x1="2" y1="12" x2="24" y2="12" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
+          <polygon points="32,6 38,12 32,18 26,12" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="32" cy="12" r="1.6" fill="currentColor"/>
+          <line x1="40" y1="12" x2="62" y2="12" stroke="currentColor" stroke-width="1" stroke-opacity="0.55"/>
+        </svg>
+
+        <h1 id="story-title" class="title-heading">TANIK</h1>
+        <p id="story-warning" class="title-warning">Kulaklıkla izleyin. Seçimlerin geri alınamaz.</p>
+        <p id="load-status" class="load-status" role="status" aria-live="polite" hidden></p>
+
+        <div class="title-actions">
+          <button type="button" id="start-btn" class="btn btn-primary" disabled>Başla</button>
+          <button type="button" id="retry-story-btn" class="btn btn-primary" hidden>Tekrar dene</button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="choice-screen"
+      class="overlay overlay-choice"
+      tabindex="-1"
+      aria-label="Karar anı"
+      hidden
+      inert
+    >
+      <div class="choice-backdrop" aria-hidden="true"></div>
+      <div class="choice-dock">
+        <div id="choice-options" class="choice-options" role="group" aria-label="Seçenekler"></div>
+        <div
+          id="choice-timer-track"
+          class="choice-timer-track"
+          role="progressbar"
+          aria-label="Kalan seçim süresi"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        >
+          <div id="choice-timer-fill" class="choice-timer-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="final-screen"
+      class="overlay overlay-final"
+      tabindex="-1"
+      aria-labelledby="final-title"
+      hidden
+      inert
+    >
+      <div class="overlay-inner final-card">
+        <p class="final-eyebrow">SONUÇ</p>
+        <h2 id="final-title" class="final-heading"></h2>
+        <div class="hairline" aria-hidden="true"></div>
+        <p id="final-summary" class="final-summary"></p>
+        <p id="final-counter" class="final-counter"></p>
+        <div class="final-actions">
+          <button type="button" id="restart-btn" class="btn btn-primary">Baştan oyna</button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="error-screen"
+      class="overlay overlay-error"
+      role="alert"
+      aria-live="assertive"
+      hidden
+      inert
+    >
+      <div class="overlay-inner error-card">
+        <p id="error-title" class="error-title"></p>
+        <p id="error-detail" class="error-detail"></p>
+        <button type="button" id="error-restart-btn" class="btn btn-primary" hidden>Baştan oyna</button>
+      </div>
+    </section>
+
+    <section
+      id="unlock-screen"
+      class="overlay overlay-unlock"
+      tabindex="-1"
+      aria-label="Oynatmayı sürdür"
+      hidden
+      inert
+    >
+      <div class="overlay-inner unlock-card">
+        <p class="unlock-text">Oynatmaya devam etmek için dokunun.</p>
+        <button type="button" id="unlock-btn" class="btn btn-primary">Devam et</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./player.js" defer></script>
+</body>
+</html>
