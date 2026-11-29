@@ -7,13 +7,25 @@
   const MUSIC_FADE_MS = 1500;
   const MUSIC_MAX_VOLUME = 0.7;
   const VISUAL_FADE_MS = 340;
+  const HUD_IDLE_MS = 3500;
+  const SPEED_TOAST_MS = 800;
+  const TOUCH_HOLD_MS = 500;
   const STORAGE_KEY = 'tanik_bulunan_finaller_v1';
   const SPEED_KEY = 'tanik_hiz_v1';
-  const SPEED_OPTIONS = [1, 1.5, 2];
+  const ELAPSED_KEY = 'tanik_sayac_v1';
+  const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2];
   const SILENT_WAV_URI =
     'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 
   const dom = {
+    hudHeader: document.getElementById('hud-header') || document.querySelector('.hud-header'),
+    elapsedBtn: document.getElementById('elapsed-btn'),
+    speedGroup: document.getElementById('speed-group'),
+    speedDownBtn: document.getElementById('speed-down-btn'),
+    speedBtn: document.getElementById('speed-btn'),
+    speedUpBtn: document.getElementById('speed-up-btn'),
+    muteBtn: document.getElementById('mute-btn'),
+    speedToast: document.getElementById('speed-toast'),
     stage: document.getElementById('stage'),
     visualStage: document.getElementById('visual-stage'),
     videoA: document.getElementById('video-a'),
@@ -37,6 +49,7 @@
     finalTitle: document.getElementById('final-title'),
     finalSummary: document.getElementById('final-summary'),
     finalCounter: document.getElementById('final-counter'),
+    finalDuration: document.getElementById('final-duration'),
     restartBtn: document.getElementById('restart-btn'),
     errorScreen: document.getElementById('error-screen'),
     errorTitle: document.getElementById('error-title'),
@@ -44,9 +57,7 @@
     errorRestartBtn: document.getElementById('error-restart-btn'),
     unlockScreen: document.getElementById('unlock-screen'),
     unlockBtn: document.getElementById('unlock-btn'),
-    muteBtn: document.getElementById('mute-btn'),
     srAnnouncer: document.getElementById('sr-announcer'),
-    speedBtn: document.getElementById('speed-btn'),
     speedPicker: document.getElementById('speed-picker')
   };
 
@@ -65,6 +76,21 @@
     isMuted: false,
     speed: 1,
     filmStarted: false,
+    isScenePlaying: false,
+    storyElapsedMs: 0,
+    realElapsedMs: 0,
+    lastClockTickAt: null,
+    elapsedIntervalId: null,
+    lastRenderedElapsedSec: -1,
+    elapsedConcealed: false,
+    usedNonDefaultSpeed: false,
+    tempSpeedPrev: null,
+    tempSpeedSource: null,
+    touchHoldPointerId: null,
+    touchHoldTimerId: null,
+    speedToastTimerId: null,
+    speedToastHideTimerId: null,
+    hudIdleTimerId: null,
     mediaUnlocked: false,
     pendingUnlockResolve: null,
     pendingUnlockPromise: null
@@ -119,6 +145,13 @@
     return `${totalCount} finalden ${foundCount}${suffix} buldun`;
   }
 
+  function formatDuration(ms) {
+    const totalSec = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   function waitWithToken(ms, token) {
     return new Promise((resolve) => {
       const id = window.setTimeout(() => {
@@ -129,13 +162,150 @@
     });
   }
 
+  const activeMediaWaiters = new Set();
+
+  function cancelInvalidMediaWaiters() {
+    for (const waiter of Array.from(activeMediaWaiters)) {
+      if (waiter.token !== state.playbackToken) {
+        waiter.abort();
+      }
+    }
+  }
+
+  function rescheduleMediaWaiters(oldSpeed, newSpeed) {
+    const now = performance.now();
+    for (const waiter of Array.from(activeMediaWaiters)) {
+      waiter.onSpeedChange(now, oldSpeed, newSpeed);
+    }
+  }
+
+  function waitMediaTime(mediaMs, token) {
+    if (token !== state.playbackToken) {
+      return Promise.resolve(false);
+    }
+    if (!Number.isFinite(mediaMs) || mediaMs <= 0) {
+      return Promise.resolve(true);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let timerId = null;
+      let remainingMediaMs = mediaMs;
+      let lastTickAt = performance.now();
+
+      const cleanup = () => {
+        if (timerId !== null) {
+          window.clearTimeout(timerId);
+          timerId = null;
+        }
+        activeMediaWaiters.delete(waiter);
+      };
+
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(ok);
+      };
+
+      const advance = (now, rate) => {
+        const elapsedReal = Math.max(0, now - lastTickAt);
+        lastTickAt = now;
+        remainingMediaMs = Math.max(0, remainingMediaMs - elapsedReal * rate);
+      };
+
+      const scheduleNext = (rate) => {
+        if (settled) return;
+        if (token !== state.playbackToken) {
+          finish(false);
+          return;
+        }
+        if (remainingMediaMs <= 0.5) {
+          finish(true);
+          return;
+        }
+        if (timerId !== null) {
+          window.clearTimeout(timerId);
+        }
+        const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
+        const waitRealMs = Math.max(1, Math.ceil(remainingMediaMs / safeRate));
+        timerId = window.setTimeout(() => {
+          timerId = null;
+          if (settled) return;
+          if (token !== state.playbackToken) {
+            finish(false);
+            return;
+          }
+          advance(performance.now(), state.speed);
+          if (remainingMediaMs <= 0.5) {
+            finish(true);
+          } else {
+            scheduleNext(state.speed);
+          }
+        }, waitRealMs);
+      };
+
+      const waiter = {
+        token,
+        onSpeedChange(now, oldSpeed, newSpeed) {
+          if (settled) return;
+          if (token !== state.playbackToken) {
+            finish(false);
+            return;
+          }
+          advance(now, oldSpeed);
+          if (remainingMediaMs <= 0.5) {
+            finish(true);
+          } else {
+            scheduleNext(newSpeed);
+          }
+        },
+        abort() {
+          finish(false);
+        }
+      };
+
+      activeMediaWaiters.add(waiter);
+      scheduleNext(state.speed);
+    });
+  }
+
   /* -------------------------------------------------------------------------- */
   /* Izleme hizi (yalniz video ve konusma sesi; arka plan muzigi hizlanmaz)     */
   /* -------------------------------------------------------------------------- */
 
+  function findNearestSpeed(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return 1;
+    let best = SPEED_OPTIONS[0];
+    let bestDist = Math.abs(best - v);
+    for (let i = 1; i < SPEED_OPTIONS.length; i += 1) {
+      const dist = Math.abs(SPEED_OPTIONS[i] - v);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = SPEED_OPTIONS[i];
+      }
+    }
+    return best;
+  }
+
+  function findSpeedIndex(v) {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < SPEED_OPTIONS.length; i += 1) {
+      const dist = Math.abs(SPEED_OPTIONS[i] - v);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   function loadSavedSpeed() {
     try {
-      const v = Number(window.localStorage.getItem(SPEED_KEY));
+      const raw = window.localStorage.getItem(SPEED_KEY);
+      if (raw === null || raw === '') return 1;
+      const v = Number(raw);
       if (SPEED_OPTIONS.includes(v)) return v;
     } catch {
       // localStorage erisilemez; sessizce 1x
@@ -167,9 +337,218 @@
     }
   }
 
+  function applyKarePlaybackRate(imgEl, targetAnim = null) {
+    if (!imgEl) return;
+    if (targetAnim) {
+      try {
+        if (targetAnim.playbackRate !== state.speed) {
+          targetAnim.playbackRate = state.speed;
+        }
+      } catch {
+        // Ignore unsupported playbackRate update
+      }
+      return;
+    }
+    if (typeof imgEl.getAnimations !== 'function') return;
+    void imgEl.offsetWidth;
+    for (const anim of imgEl.getAnimations()) {
+      const isKbAnim = 'animationName' in anim
+        ? typeof anim.animationName === 'string' && anim.animationName.startsWith('kb-')
+        : !('transitionProperty' in anim);
+      if (isKbAnim) {
+        try {
+          if (anim.playbackRate !== state.speed) {
+            anim.playbackRate = state.speed;
+          }
+        } catch {
+          // Ignore unsupported playbackRate update
+        }
+      }
+    }
+  }
+
   // Medya zamanindan gercek sureyi (ms) hesaplar
   function realMs(mediaMs) {
     return mediaMs / state.speed;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Sure sayaci, hiz bildirimi ve HUD hareketsizlik yonetimi                   */
+  /* -------------------------------------------------------------------------- */
+
+  function loadSavedElapsedConcealed() {
+    try {
+      const raw = window.localStorage.getItem(ELAPSED_KEY);
+      return raw === '1' || raw === 'true' || raw === 'gizli';
+    } catch {
+      return false;
+    }
+  }
+
+  function saveElapsedConcealed(concealed) {
+    try {
+      window.localStorage.setItem(ELAPSED_KEY, concealed ? '1' : '0');
+    } catch {
+      // Ignore storage failure silently
+    }
+  }
+
+  function renderElapsedButton(force = false) {
+    if (!dom.elapsedBtn) return;
+    const totalSec = Math.floor(Math.max(0, state.storyElapsedMs) / 1000);
+    if (!force && totalSec === state.lastRenderedElapsedSec) {
+      return;
+    }
+    state.lastRenderedElapsedSec = totalSec;
+
+    const formatted = formatDuration(state.storyElapsedMs);
+    dom.elapsedBtn.classList.toggle('is-concealed', state.elapsedConcealed);
+    dom.elapsedBtn.setAttribute('aria-pressed', String(state.elapsedConcealed));
+
+    if (state.elapsedConcealed) {
+      dom.elapsedBtn.textContent = '••:••';
+      dom.elapsedBtn.setAttribute('aria-label', 'Süre sayacı gizli, göstermek için bas');
+    } else {
+      dom.elapsedBtn.textContent = formatted;
+      dom.elapsedBtn.setAttribute(
+        'aria-label',
+        `İzleme süresi ${formatted}, gizlemek için bas`
+      );
+    }
+  }
+
+  function toggleElapsedConcealed() {
+    state.elapsedConcealed = !state.elapsedConcealed;
+    saveElapsedConcealed(state.elapsedConcealed);
+    renderElapsedButton(true);
+  }
+
+  function isOverlayOpen(el) {
+    return Boolean(el && !el.hidden && !el.inert);
+  }
+
+  function isBlockingOverlayOpen() {
+    if (state.activeChoice) return true;
+    return (
+      isOverlayOpen(dom.startScreen) ||
+      isOverlayOpen(dom.choiceScreen) ||
+      isOverlayOpen(dom.finalScreen) ||
+      isOverlayOpen(dom.errorScreen) ||
+      isOverlayOpen(dom.unlockScreen)
+    );
+  }
+
+  function isEndOrErrorOverlayOpen() {
+    return (
+      isOverlayOpen(dom.startScreen) ||
+      isOverlayOpen(dom.finalScreen) ||
+      isOverlayOpen(dom.errorScreen) ||
+      isOverlayOpen(dom.unlockScreen)
+    );
+  }
+
+  function isActivelyPlayingScene() {
+    return state.filmStarted && state.isScenePlaying && !isBlockingOverlayOpen();
+  }
+
+  function syncElapsedClock(now = performance.now()) {
+    if (!isActivelyPlayingScene()) {
+      state.lastClockTickAt = null;
+      return;
+    }
+    if (state.lastClockTickAt === null) {
+      state.lastClockTickAt = now;
+      return;
+    }
+    const deltaReal = Math.max(0, now - state.lastClockTickAt);
+    state.lastClockTickAt = now;
+    // Ignore extreme OS sleep/suspend spikes (> 60s between 200ms ticks)
+    const safeDelta = deltaReal > 60000 ? 0 : deltaReal;
+    if (safeDelta > 0) {
+      state.realElapsedMs += safeDelta;
+      state.storyElapsedMs += safeDelta * state.speed;
+      renderElapsedButton();
+    }
+  }
+
+  function setScenePlaying(playing, token = state.playbackToken) {
+    if (token !== state.playbackToken) return;
+    if (state.isScenePlaying === playing) return;
+    if (!playing) {
+      syncElapsedClock(performance.now());
+      state.isScenePlaying = false;
+      state.lastClockTickAt = null;
+    } else {
+      state.isScenePlaying = true;
+      syncElapsedClock(performance.now());
+    }
+  }
+
+  function startElapsedTicker() {
+    if (state.elapsedIntervalId !== null) return;
+    state.elapsedIntervalId = window.setInterval(() => {
+      syncElapsedClock();
+    }, 200);
+  }
+
+  function showSpeedToast(v) {
+    if (!dom.speedToast) return;
+    if (state.speedToastTimerId !== null) {
+      window.clearTimeout(state.speedToastTimerId);
+      state.speedToastTimerId = null;
+    }
+    if (state.speedToastHideTimerId !== null) {
+      window.clearTimeout(state.speedToastHideTimerId);
+      state.speedToastHideTimerId = null;
+    }
+
+    dom.speedToast.textContent = formatSpeed(v);
+    dom.speedToast.hidden = false;
+    void dom.speedToast.offsetWidth;
+    dom.speedToast.classList.add('is-visible');
+
+    state.speedToastTimerId = window.setTimeout(() => {
+      state.speedToastTimerId = null;
+      if (!dom.speedToast) return;
+      dom.speedToast.classList.remove('is-visible');
+
+      const finishHide = () => {
+        state.speedToastHideTimerId = null;
+        if (dom.speedToast && !dom.speedToast.classList.contains('is-visible')) {
+          dom.speedToast.hidden = true;
+        }
+      };
+
+      const anims = typeof dom.speedToast.getAnimations === 'function'
+        ? dom.speedToast.getAnimations()
+        : [];
+      if (anims.length === 0) {
+        finishHide();
+      } else {
+        state.speedToastHideTimerId = window.setTimeout(finishHide, 220);
+      }
+    }, SPEED_TOAST_MS);
+  }
+
+  function wakeHud() {
+    if (!dom.hudHeader) return;
+    dom.hudHeader.classList.remove('is-idle');
+    if (state.hudIdleTimerId !== null) {
+      window.clearTimeout(state.hudIdleTimerId);
+      state.hudIdleTimerId = null;
+    }
+    if (!state.filmStarted || isBlockingOverlayOpen()) {
+      return;
+    }
+    state.hudIdleTimerId = window.setTimeout(() => {
+      state.hudIdleTimerId = null;
+      if (!dom.hudHeader || !state.filmStarted || isBlockingOverlayOpen()) return;
+      if (dom.hudHeader.contains(document.activeElement)) {
+        wakeHud();
+        return;
+      }
+      dom.hudHeader.classList.add('is-idle');
+    }, HUD_IDLE_MS);
   }
 
   function normalizeAudioList(sesField) {
@@ -1115,6 +1494,7 @@
   }
 
   function clearStageToBlack() {
+    setScenePlaying(false, state.playbackToken);
     if (state.cleanupTimerId !== null) {
       window.clearTimeout(state.cleanupTimerId);
       state.cleanupTimerId = null;
@@ -1139,6 +1519,9 @@
 
   function promptUserUnlockIfBlocked() {
     if (state.pendingUnlockPromise) return state.pendingUnlockPromise;
+    syncElapsedClock(performance.now());
+    state.lastClockTickAt = null;
+    releaseTempSpeed(false);
     state.pendingUnlockPromise = new Promise((resolve) => {
       state.pendingUnlockResolve = () => {
         state.pendingUnlockPromise = null;
@@ -1146,6 +1529,7 @@
         resolve();
       };
       showOverlay(dom.unlockScreen, dom.unlockBtn);
+      wakeHud();
     });
     return state.pendingUnlockPromise;
   }
@@ -1315,6 +1699,7 @@
       }
 
       revealVisualLayer(targetVideo, token);
+      setScenePlaying(true, token);
       if (typeof onReadyCallback === 'function') {
         onReadyCallback();
       }
@@ -1325,6 +1710,7 @@
         : Promise.resolve();
       await Promise.all([videoDone, audioDone]);
     } catch (err) {
+      setScenePlaying(false, token);
       if (err && err.message === 'CANCELLED') throw err;
       if (token !== state.playbackToken) return;
       if (node.yedek_kare) {
@@ -1339,6 +1725,8 @@
         return;
       }
       throw err;
+    } finally {
+      setScenePlaying(false, token);
     }
   }
 
@@ -1594,16 +1982,15 @@
         const curDur = items[trackIdx] ? items[trackIdx].duration : NaN;
         if (Number.isFinite(curDur) && curDur > 0) {
           const expectedTrackIdx = trackIdx;
+          const remainingTrackMedia = Math.max(0.5, curDur - (audio.currentTime || 0));
           fallbackTimerId = window.setTimeout(() => {
-            if (
-              !settled &&
-              !loadingNext &&
-              trackIdx === expectedTrackIdx &&
-              (audio.ended || audio.paused)
-            ) {
+            if (settled || loadingNext || trackIdx !== expectedTrackIdx) return;
+            if (audio.ended || audio.paused) {
               onAudioEnded();
+            } else {
+              scheduleFallbackTimer();
             }
-          }, realMs((curDur + 4) * 1000));
+          }, realMs((remainingTrackMedia + 4) * 1000));
         }
       };
 
@@ -1718,10 +2105,11 @@
     nextImg.classList.remove('is-animating');
     nextImg.src = rawPath;
     nextImg.dataset.motion = validMotion;
-    nextImg.style.setProperty('--kb-duration', `${Math.max(0.5, durationSec) / state.speed}s`);
+    nextImg.style.setProperty('--kb-duration', `${Math.max(0.5, durationSec)}s`);
     // Trigger clean CSS keyframe restart
     void nextImg.offsetWidth;
     nextImg.classList.add('is-animating');
+    applyKarePlaybackRate(nextImg);
 
     revealVisualLayer(nextImg, token);
   }
@@ -1784,57 +2172,62 @@
       }
     }
 
+    setScenePlaying(true, token);
     if (typeof onStartedCallback === 'function') {
       onStartedCallback();
     }
 
-    if (hasAudio && preparedAudio && preparedAudio.items.length > 0) {
-      let activeFrameIdx = 0;
-      let switchingFrame = false;
+    try {
+      if (hasAudio && preparedAudio && preparedAudio.items.length > 0) {
+        let activeFrameIdx = 0;
+        let switchingFrame = false;
 
-      await playPreparedAudioQueue(preparedAudio, token, (elapsedSec) => {
-        if (
-          frames.length > 0 &&
-          !switchingFrame &&
-          activeFrameIdx < frames.length - 1
-        ) {
-          const lead = Math.min(0.15, durations[activeFrameIdx] * 0.2);
-          if (elapsedSec >= cumulativeEnds[activeFrameIdx] - lead) {
-            const nextIdx = activeFrameIdx + 1;
-            switchingFrame = true;
-            loadImageFrame(frames[nextIdx].resim, token)
-              .then(() => {
-                if (token !== state.playbackToken) return;
-                activeFrameIdx = nextIdx;
-                showKareFrame(
-                  frames[nextIdx].resim,
-                  frames[nextIdx].hareket,
-                  durations[nextIdx],
-                  token
-                );
-                switchingFrame = false;
-              })
-              .catch((err) => {
-                switchingFrame = false;
-                if (err && err.message !== 'CANCELLED') {
-                  console.warn('Kare geçiş görseli yüklenemedi:', err);
-                }
-              });
+        await playPreparedAudioQueue(preparedAudio, token, (elapsedSec) => {
+          if (
+            frames.length > 0 &&
+            !switchingFrame &&
+            activeFrameIdx < frames.length - 1
+          ) {
+            const lead = Math.min(0.15, durations[activeFrameIdx] * 0.2);
+            if (elapsedSec >= cumulativeEnds[activeFrameIdx] - lead) {
+              const nextIdx = activeFrameIdx + 1;
+              switchingFrame = true;
+              loadImageFrame(frames[nextIdx].resim, token)
+                .then(() => {
+                  if (token !== state.playbackToken) return;
+                  activeFrameIdx = nextIdx;
+                  showKareFrame(
+                    frames[nextIdx].resim,
+                    frames[nextIdx].hareket,
+                    durations[nextIdx],
+                    token
+                  );
+                  switchingFrame = false;
+                })
+                .catch((err) => {
+                  switchingFrame = false;
+                  if (err && err.message !== 'CANCELLED') {
+                    console.warn('Kare geçiş görseli yüklenemedi:', err);
+                  }
+                });
+            }
           }
-        }
-      });
-      return;
-    }
-
-    // No voiceover audio: advance frames sequentially by duration
-    for (let i = 0; i < frames.length; i += 1) {
-      if (i > 0) {
-        await loadImageFrame(frames[i].resim, token);
-        if (token !== state.playbackToken) return;
-        showKareFrame(frames[i].resim, frames[i].hareket, durations[i], token);
+        });
+        return;
       }
-      const stillActive = await waitWithToken(realMs(durations[i] * 1000), token);
-      if (!stillActive) return;
+
+      // No voiceover audio: advance frames sequentially by duration
+      for (let i = 0; i < frames.length; i += 1) {
+        if (i > 0) {
+          await loadImageFrame(frames[i].resim, token);
+          if (token !== state.playbackToken) return;
+          showKareFrame(frames[i].resim, frames[i].hareket, durations[i], token);
+        }
+        const stillActive = await waitMediaTime(durations[i] * 1000, token);
+        if (!stillActive) return;
+      }
+    } finally {
+      setScenePlaying(false, token);
     }
   }
 
@@ -1889,6 +2282,11 @@
   }
 
   function showChoiceOverlay(node, token) {
+    setScenePlaying(false, token);
+    syncElapsedClock(performance.now());
+    state.lastClockTickAt = null;
+    releaseTempSpeed(true);
+
     const secim = node.secim;
     const options = Array.isArray(secim.secenekler) ? secim.secenekler : [];
     if (options.length === 0) {
@@ -2060,11 +2458,17 @@
 
     dom.stage.classList.add('is-dimmed');
     showOverlay(dom.choiceScreen, dom.choiceScreen);
+    wakeHud();
     announce('Karar anı. Bir seçenek belirleyin.');
     rafId = window.requestAnimationFrame(updateBar);
   }
 
   function showFinalOverlay(node) {
+    setScenePlaying(false, state.playbackToken);
+    syncElapsedClock(performance.now());
+    state.lastClockTickAt = null;
+    releaseTempSpeed(false);
+
     const totalFinals = Number(state.story?.toplam_final) || 8;
     recordDiscoveredFinal(node.id);
 
@@ -2075,27 +2479,44 @@
       totalFinals
     );
 
+    let durationAnnouncement = '';
+    if (dom.finalDuration) {
+      const storyStr = formatDuration(state.storyElapsedMs);
+      let durationText = `İzleme süresi: ${storyStr}`;
+      if (state.usedNonDefaultSpeed) {
+        durationText += ` (gerçek: ${formatDuration(state.realElapsedMs)})`;
+      }
+      dom.finalDuration.textContent = durationText;
+      dom.finalDuration.hidden = false;
+      durationAnnouncement = `. ${durationText}`;
+    }
+
     dom.stage.classList.add('is-dimmed');
     showOverlay(dom.finalScreen, dom.finalScreen);
-    announce(`${dom.finalTitle.textContent}. ${dom.finalCounter.textContent}`);
+    wakeHud();
+    announce(`${dom.finalTitle.textContent}. ${dom.finalCounter.textContent}${durationAnnouncement}`);
   }
 
   function showDeadEndFallback(nodeId) {
+    releaseTempSpeed(false);
     clearStageToBlack();
     dom.errorTitle.textContent = `Düğüm bulunamadı: ${nodeId}`;
     dom.errorDetail.textContent = 'Bu sahneden devam edilecek bir sonraki düğüm tanımlı değil.';
     dom.errorRestartBtn.hidden = false;
     showOverlay(dom.errorScreen, dom.errorRestartBtn);
+    wakeHud();
   }
 
   async function handleNodeFailure(nodeId, node, detailMessage, token) {
     if (token !== state.playbackToken) return;
 
+    releaseTempSpeed(false);
     clearStageToBlack();
     dom.errorTitle.textContent = `Düğüm bulunamadı: ${nodeId}`;
     dom.errorDetail.textContent = detailMessage;
     dom.errorRestartBtn.hidden = true;
     showOverlay(dom.errorScreen);
+    wakeHud();
 
     const stillActive = await waitWithToken(ERROR_HOLD_MS, token);
     if (!stillActive) return;
@@ -2107,6 +2528,7 @@
         dom.errorDetail.textContent = 'Akış başlangıca dönemiyor; yeniden başlatın.';
         dom.errorRestartBtn.hidden = false;
         showOverlay(dom.errorScreen, dom.errorRestartBtn);
+        wakeHud();
       }
       return;
     }
@@ -2134,7 +2556,9 @@
   /* -------------------------------------------------------------------------- */
 
   async function goToNode(nodeId) {
+    setScenePlaying(false, state.playbackToken);
     const token = ++state.playbackToken;
+    cancelInvalidMediaWaiters();
     state.activeChoice = null;
 
     hideOverlay(dom.choiceScreen);
@@ -2142,6 +2566,7 @@
     hideOverlay(dom.errorScreen);
     dom.stage.classList.remove('is-dimmed');
     stopSceneAudio();
+    wakeHud();
 
     const node = state.nodesById.get(nodeId);
     if (!node) {
@@ -2232,11 +2657,23 @@
   /* -------------------------------------------------------------------------- */
 
   function resetPlaythroughState() {
+    setScenePlaying(false, state.playbackToken);
     state.playbackToken += 1;
+    cancelInvalidMediaWaiters();
     state.audioQueueToken += 1;
     state.activeChoice = null;
     state.secim_gecmisi = {};
     state.puanlar = {};
+    state.storyElapsedMs = 0;
+    state.realElapsedMs = 0;
+    state.lastClockTickAt = null;
+    state.lastRenderedElapsedSec = -1;
+    state.usedNonDefaultSpeed = state.speed !== 1;
+    renderElapsedButton(true);
+    if (dom.finalDuration) {
+      dom.finalDuration.textContent = '';
+      dom.finalDuration.hidden = true;
+    }
 
     if (state.story && state.story.puanlar && typeof state.story.puanlar === 'object') {
       for (const [k, v] of Object.entries(state.story.puanlar)) {
@@ -2268,14 +2705,21 @@
 
   function startFilm() {
     if (!state.story || !state.story.baslangic) return;
+    releaseTempSpeed(false);
     state.filmStarted = true;
-    dom.muteBtn.hidden = false;
+    if (dom.muteBtn) dom.muteBtn.hidden = false;
+    if (dom.elapsedBtn) dom.elapsedBtn.hidden = false;
+    if (dom.speedGroup) dom.speedGroup.hidden = false;
+    if (dom.speedDownBtn) dom.speedDownBtn.hidden = false;
     if (dom.speedBtn) dom.speedBtn.hidden = false;
+    if (dom.speedUpBtn) dom.speedUpBtn.hidden = false;
 
     resetPlaythroughState();
     hideAllOverlays();
     clearStageToBlack();
     unlockMediaElementsOnClick();
+    startElapsedTicker();
+    wakeHud();
 
     goToNode(state.story.baslangic);
   }
@@ -2284,33 +2728,105 @@
     return String(v) + 'x';
   }
 
-  function setSpeed(v, persist = true) {
-    if (!SPEED_OPTIONS.includes(v)) v = 1;
-    state.speed = v;
-    document.documentElement.style.setProperty('--hiz', String(v));
-    // Video, konusma/ic ses ve onyuklenenler aninda yeni hizi alir; muzik (musicA/B) dokunulmaz
+  function setSpeed(v, persist = true, showToast = false) {
+    const parsed = typeof v === 'number'
+      ? v
+      : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
+    const nextSpeed = findNearestSpeed(parsed);
+    if (nextSpeed !== state.speed) {
+      const prevSpeed = state.speed;
+      syncElapsedClock(performance.now());
+      rescheduleMediaWaiters(prevSpeed, nextSpeed);
+    }
+    state.speed = nextSpeed;
+    document.documentElement.style.setProperty('--hiz', String(nextSpeed));
+
+    // Video, konusma/ic ses, onyuklenenler ve aktif kare animasyonlari aninda yeni hizi alir;
+    // arka plan muzigi (musicA/musicB) asla hizlanmaz.
     applyRate(dom.videoA);
     applyRate(dom.videoB);
     applyRate(dom.sceneAudio);
     preloader.applySpeedToCached();
+    applyKarePlaybackRate(dom.kareA);
+    applyKarePlaybackRate(dom.kareB);
+
+    if (state.filmStarted && state.speed !== 1) {
+      state.usedNonDefaultSpeed = true;
+    }
 
     if (dom.speedBtn) {
-      dom.speedBtn.textContent = formatSpeed(v);
-      dom.speedBtn.setAttribute('aria-label', 'İzleme hızı ' + formatSpeed(v) + ', değiştirmek için bas');
+      dom.speedBtn.textContent = formatSpeed(nextSpeed);
+      dom.speedBtn.setAttribute(
+        'aria-label',
+        `İzleme hızı ${formatSpeed(nextSpeed)}, 1x hızına dönmek için bas`
+      );
+    }
+    if (dom.speedDownBtn) {
+      dom.speedDownBtn.disabled = nextSpeed <= SPEED_OPTIONS[0];
+    }
+    if (dom.speedUpBtn) {
+      dom.speedUpBtn.disabled = nextSpeed >= SPEED_OPTIONS[SPEED_OPTIONS.length - 1];
     }
     if (dom.speedPicker) {
       for (const b of dom.speedPicker.querySelectorAll('button[data-speed]')) {
-        const on = Number(b.dataset.speed) === v;
+        const on = Number(b.dataset.speed) === nextSpeed;
         b.setAttribute('aria-checked', String(on));
         b.classList.toggle('is-selected', on);
       }
     }
-    if (persist) saveSpeed(v);
+    if (persist) saveSpeed(nextSpeed);
+    if (showToast && state.filmStarted) {
+      showSpeedToast(nextSpeed);
+    }
   }
 
-  function cycleSpeed() {
-    const i = SPEED_OPTIONS.indexOf(state.speed);
-    setSpeed(SPEED_OPTIONS[(i + 1) % SPEED_OPTIONS.length]);
+  function clearTouchHoldTracking() {
+    if (state.touchHoldTimerId !== null) {
+      window.clearTimeout(state.touchHoldTimerId);
+      state.touchHoldTimerId = null;
+    }
+    state.touchHoldPointerId = null;
+  }
+
+  function cancelTempSpeedState() {
+    clearTouchHoldTracking();
+    state.tempSpeedPrev = null;
+    state.tempSpeedSource = null;
+  }
+
+  function activateTempSpeed(source) {
+    if (state.tempSpeedPrev !== null) return;
+    state.tempSpeedPrev = state.speed;
+    state.tempSpeedSource = source;
+    setSpeed(2, false, true);
+  }
+
+  function releaseTempSpeed(showToast = true, expectedSource = null) {
+    if (!expectedSource || expectedSource === 'touch') {
+      clearTouchHoldTracking();
+    }
+    if (state.tempSpeedPrev === null) return;
+    if (expectedSource && state.tempSpeedSource !== expectedSource) return;
+    const prev = state.tempSpeedPrev;
+    cancelTempSpeedState();
+    setSpeed(prev, false, showToast);
+  }
+
+  function commitManualSpeed(v) {
+    cancelTempSpeedState();
+    setSpeed(v, true, true);
+  }
+
+  function stepSpeed(delta) {
+    const idx = findSpeedIndex(state.speed);
+    const nextIdx = Math.max(0, Math.min(SPEED_OPTIONS.length - 1, idx + delta));
+    commitManualSpeed(SPEED_OPTIONS[nextIdx]);
+  }
+
+  function isEditableTarget(target) {
+    if (!(target instanceof Element)) return false;
+    if (target.closest('input, textarea, select')) return true;
+    return target instanceof HTMLElement && target.isContentEditable;
   }
 
   function toggleMute() {
@@ -2320,14 +2836,16 @@
     dom.sceneAudio.muted = state.isMuted;
     musicEngine.setMuted(state.isMuted);
 
-    dom.muteBtn.setAttribute('aria-pressed', String(state.isMuted));
-    dom.muteBtn.setAttribute('aria-label', state.isMuted ? 'Sesi aç' : 'Sesi kapat');
+    if (dom.muteBtn) {
+      dom.muteBtn.setAttribute('aria-pressed', String(state.isMuted));
+      dom.muteBtn.setAttribute('aria-label', state.isMuted ? 'Sesi aç' : 'Sesi kapat');
 
-    const iconOn = dom.muteBtn.querySelector('.icon-sound-on');
-    const iconOff = dom.muteBtn.querySelector('.icon-sound-off');
-    if (iconOn && iconOff) {
-      iconOn.hidden = state.isMuted;
-      iconOff.hidden = !state.isMuted;
+      const iconOn = dom.muteBtn.querySelector('.icon-sound-on');
+      const iconOff = dom.muteBtn.querySelector('.icon-sound-off');
+      if (iconOn && iconOff) {
+        iconOn.hidden = state.isMuted;
+        iconOff.hidden = !state.isMuted;
+      }
     }
   }
 
@@ -2347,32 +2865,150 @@
       return;
     }
 
-    if (state.filmStarted && (event.key === 'm' || event.key === 'M')) {
+    if (event.key === 'ArrowRight') {
+      if (
+        !event.repeat &&
+        state.filmStarted &&
+        !isBlockingOverlayOpen() &&
+        !isEditableTarget(event.target)
+      ) {
+        event.preventDefault();
+        activateTempSpeed('keyboard');
+      }
+      return;
+    }
+
+    if (!state.filmStarted || isEditableTarget(event.target)) return;
+
+    if (event.key === 'm' || event.key === 'M') {
       event.preventDefault();
       toggleMute();
+      return;
+    }
+
+    if (isEndOrErrorOverlayOpen()) return;
+
+    if (event.key === '-' || event.key === ',') {
+      event.preventDefault();
+      stepSpeed(-1);
+    } else if (event.key === '+' || event.key === '=' || event.key === '.') {
+      event.preventDefault();
+      stepSpeed(1);
+    } else if (event.key === '0') {
+      event.preventDefault();
+      commitManualSpeed(1);
     }
   });
+
+  document.addEventListener('keyup', (event) => {
+    if (event.key === 'ArrowRight') {
+      releaseTempSpeed(true, 'keyboard');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    syncElapsedClock(performance.now());
+    releaseTempSpeed(true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      syncElapsedClock(performance.now());
+      releaseTempSpeed(false);
+    } else {
+      syncElapsedClock(performance.now());
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+    if (state.touchHoldPointerId !== null) return;
+    if (event.clientX < window.innerWidth / 2) return;
+    const targetEl = event.target instanceof Element ? event.target : null;
+    if (
+      targetEl &&
+      targetEl.closest('#hud-header, .hud-header, button, a, [role="button"], input, select, textarea')
+    ) {
+      return;
+    }
+    if (!isActivelyPlayingScene()) return;
+
+    const pointerId = event.pointerId;
+    state.touchHoldPointerId = pointerId;
+    state.touchHoldTimerId = window.setTimeout(() => {
+      state.touchHoldTimerId = null;
+      if (state.touchHoldPointerId !== pointerId || !isActivelyPlayingScene()) {
+        clearTouchHoldTracking();
+        return;
+      }
+      activateTempSpeed('touch');
+    }, TOUCH_HOLD_MS);
+  });
+
+  const handleTouchHoldRelease = (event) => {
+    if (state.touchHoldPointerId === null) return;
+    if (event.pointerId !== undefined && event.pointerId !== state.touchHoldPointerId) {
+      return;
+    }
+    releaseTempSpeed(true, 'touch');
+  };
+
+  window.addEventListener('pointerup', handleTouchHoldRelease);
+  window.addEventListener('pointercancel', handleTouchHoldRelease);
+  document.documentElement.addEventListener('pointerleave', (event) => {
+    if (event.target === document.documentElement) {
+      handleTouchHoldRelease(event);
+    }
+  });
+  if (dom.stage) {
+    dom.stage.addEventListener('pointerleave', (event) => {
+      if (event.target === dom.stage) {
+        handleTouchHoldRelease(event);
+      }
+    });
+  }
+
+  for (const evtName of ['pointermove', 'pointerdown', 'keydown', 'touchstart']) {
+    document.addEventListener(evtName, wakeHud, { passive: true, capture: true });
+  }
+  if (dom.hudHeader) {
+    dom.hudHeader.addEventListener('focusin', wakeHud);
+    dom.hudHeader.addEventListener('focusout', wakeHud);
+  }
 
   dom.startBtn.addEventListener('click', startFilm);
   dom.restartBtn.addEventListener('click', startFilm);
   dom.errorRestartBtn.addEventListener('click', startFilm);
-  dom.muteBtn.addEventListener('click', toggleMute);
-  if (dom.speedBtn) dom.speedBtn.addEventListener('click', cycleSpeed);
+  if (dom.muteBtn) dom.muteBtn.addEventListener('click', toggleMute);
+  if (dom.elapsedBtn) dom.elapsedBtn.addEventListener('click', toggleElapsedConcealed);
+  if (dom.speedDownBtn) dom.speedDownBtn.addEventListener('click', () => stepSpeed(-1));
+  if (dom.speedBtn) dom.speedBtn.addEventListener('click', () => commitManualSpeed(1));
+  if (dom.speedUpBtn) dom.speedUpBtn.addEventListener('click', () => stepSpeed(1));
   if (dom.speedPicker) {
     dom.speedPicker.addEventListener('click', (event) => {
       const b = event.target.closest ? event.target.closest('button[data-speed]') : null;
-      if (b) setSpeed(Number(b.dataset.speed));
+      if (b) setSpeed(Number(b.dataset.speed), true, false);
     });
   }
   // Tarayici src degisince hizi sifirlayabilir; yukleme olaylarinda yeniden uygula
   for (const el of [dom.videoA, dom.videoB, dom.sceneAudio]) {
+    if (!el) continue;
     for (const evt of ['loadstart', 'loadedmetadata', 'canplay', 'play']) {
       el.addEventListener(evt, () => applyRate(el));
     }
   }
+  for (const imgEl of [dom.kareA, dom.kareB]) {
+    if (!imgEl) continue;
+    imgEl.addEventListener('animationstart', (event) => {
+      const anim = 'animation' in event ? event.animation : null;
+      applyKarePlaybackRate(imgEl, anim);
+    });
+  }
 
   dom.unlockBtn.addEventListener('click', () => {
     hideOverlay(dom.unlockScreen);
+    syncElapsedClock(performance.now());
+    wakeHud();
     if (typeof state.pendingUnlockResolve === 'function') {
       const resolve = state.pendingUnlockResolve;
       state.pendingUnlockResolve = null;
@@ -2458,6 +3094,8 @@
   }
 
   state.discoveredFinals = loadDiscoveredFinals();
-  setSpeed(loadSavedSpeed(), false);
+  state.elapsedConcealed = loadSavedElapsedConcealed();
+  renderElapsedButton(true);
+  setSpeed(loadSavedSpeed(), false, false);
   loadStory();
 })();

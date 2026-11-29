@@ -8,8 +8,20 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header class="hud-header">
-    <button type="button" id="speed-btn" class="speed-btn" aria-label="İzleme hızı 1x" hidden>1x</button>
+  <header id="hud-header" class="hud-header">
+    <button
+      type="button"
+      id="elapsed-btn"
+      class="elapsed-btn"
+      aria-label="İzleme süresini gizle"
+      aria-pressed="false"
+      hidden
+    >00:00</button>
+    <div id="speed-group" class="speed-group" role="group" aria-label="Oynatma hızı kontrolleri" hidden>
+      <button type="button" id="speed-down-btn" class="speed-step-btn" aria-label="Hızı azalt" hidden>−</button>
+      <button type="button" id="speed-btn" class="speed-btn" aria-label="İzleme hızı 1x" hidden>1x</button>
+      <button type="button" id="speed-up-btn" class="speed-step-btn" aria-label="Hızı artır" hidden>+</button>
+    </div>
     <button
       type="button"
       id="mute-btn"
@@ -110,6 +122,7 @@
         <div class="hairline" aria-hidden="true"></div>
         <p id="final-summary" class="final-summary"></p>
         <p id="final-counter" class="final-counter"></p>
+        <p id="final-duration" class="final-duration" hidden></p>
         <div class="final-actions">
           <button type="button" id="restart-btn" class="btn btn-primary">Baştan oyna</button>
         </div>
@@ -144,6 +157,8 @@
         <button type="button" id="unlock-btn" class="btn btn-primary">Devam et</button>
       </div>
     </section>
+
+    <div id="speed-toast" class="speed-toast" aria-hidden="true" hidden></div>
   </main>
 
   <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
